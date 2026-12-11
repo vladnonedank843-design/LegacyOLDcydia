@@ -13,16 +13,19 @@ jobs:
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
       - name: Build ISO
-        run: cd backos && sudo bash build.sh
+        run: |
+          cd "$(dirname "$(find . -name build.sh -not -path './.git/*' | head -n1)")"
+          echo "ISO_DIR=$PWD" >> $GITHUB_ENV
+          sudo bash build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: BackOS-iso
-          path: backos/BackOS.iso
+          path: ${{ env.ISO_DIR }}/BackOS.iso
           compression-level: 0
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.${{ github.run_number }}
           name: BackOS 0.${{ github.run_number }}
-          files: backos/BackOS.iso
+          files: ${{ env.ISO_DIR }}/BackOS.iso
           make_latest: true
