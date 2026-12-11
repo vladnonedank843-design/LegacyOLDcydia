@@ -11,7 +11,7 @@ jobs:
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
       - name: Build ISO
-        run: cd backos && sudo ./build.sh
+        run: cd backos && sudo bash build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: BackOS-iso
