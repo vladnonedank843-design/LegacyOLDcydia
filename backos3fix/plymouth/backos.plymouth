@@ -1,0 +1,6 @@
+[Plymouth Theme]
+Name=BackOS
+ModuleName=script
+[script]
+ImageDir=/usr/share/plymouth/themes/backos
+ScriptFile=/usr/share/plymouth/themes/backos/backos.script

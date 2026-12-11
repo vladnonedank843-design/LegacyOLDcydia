@@ -1,0 +1,16 @@
+Window.SetBackgroundTopColor(0,0,0);
+Window.SetBackgroundBottomColor(0,0,0);
+logo = Image("logo.png");
+W = Window.GetWidth(); Hh = Window.GetHeight();
+lw = W * 0.42; lh = lw * logo.GetHeight() / logo.GetWidth();
+s = Sprite(logo.Scale(lw, lh));
+lx = Window.GetX() + W/2 - lw/2; ly = Window.GetY() + Hh/2 - lh/2 - Hh*0.04;
+s.SetPosition(lx, ly, 1);
+tw = W * 0.2; th = 6;
+tx = Window.GetX() + W/2 - tw/2; ty = ly + lh * 0.7;
+track = Sprite(Image("track.png").Scale(tw, th)); track.SetPosition(tx, ty, 1);
+sw = tw * 0.3;
+seg = Sprite(Image("seg.png").Scale(sw, th)); seg.SetPosition(tx, ty, 2);
+t = 0;
+fun refresh() { t++; p = (Math.Sin(t / 22) + 1) / 2; seg.SetX(tx + p * (tw - sw)); }
+Plymouth.SetRefreshFunction(refresh);
