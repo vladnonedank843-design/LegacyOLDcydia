@@ -1,0 +1,12 @@
+[Icon Theme]
+Name=BackOS
+Comment=BackOS icons
+Inherits=Adwaita,hicolor
+Directories=scalable/apps
+
+[scalable/apps]
+Size=128
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications
