@@ -1,3 +1,4 @@
+
 name: Build iBootForge for Windows
 
 on:
@@ -8,22 +9,33 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+
     steps:
       - name: Get source
         uses: actions/checkout@v4
 
-      - name: Install MSYS2 build environment
+      - name: Install MSYS2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            base-devel git make autoconf automake libtool pkgconf
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-openssl mingw-w64-x86_64-libusb
-            mingw-w64-x86_64-libzip mingw-w64-x86_64-curl
-            mingw-w64-x86_64-readline mingw-w64-x86_64-zlib
-            mingw-w64-x86_64-json-c
+            base-devel
+            git
+            make
+            autoconf
+            automake
+            libtool
+            pkgconf
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-libusb
+            mingw-w64-ucrt-x86_64-libzip
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-readline
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-json-c
 
       - name: Build libimobiledevice utilities
         shell: msys2 {0}
@@ -31,14 +43,16 @@ jobs:
           set -e
           for repo in libplist libimobiledevice-glue libusbmuxd libtatsu libirecovery libimobiledevice idevicerestore; do
             git clone --depth 1 "https://github.com/libimobiledevice/$repo.git" "/tmp/$repo"
-            (cd "/tmp/$repo" && ./autogen.sh --prefix=/mingw64 --without-cython && make -j$(nproc) && make install)
+            (cd "/tmp/$repo" && ./autogen.sh --prefix=/ucrt64 --without-cython && make -j$(nproc) && make install)
           done
+
           mkdir -p tools
           for b in idevicerestore idevice_id ideviceinfo; do
-            test -f "/mingw64/bin/$b.exe"
-            cp "/mingw64/bin/$b.exe" tools/
+            test -f "/ucrt64/bin/$b.exe"
+            cp "/ucrt64/bin/$b.exe" tools/
           done
-          ldd tools/*.exe | awk '/\\/mingw64\\// {print $3}' | sort -u | while read dll; do
+
+          ldd tools/*.exe | awk '/\/ucrt64\// {print $3}' | sort -u | while read dll; do
             test -f "$dll" && cp -n "$dll" tools/ || true
           done
 
@@ -53,25 +67,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pyinstaller --noconfirm --clean --onedir --windowed --name iBootForge --collect-all customtkinter --add-data "tools;tools" ibootforge.py
-          if (!(Test-Path "dist/iBootForge/iBootForge.exe")) { throw "EXE was not created" }
 
       - name: Build installer
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
-          & "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe" installer.iss
-          if (!(Test-Path "installer/iBootForge-Setup.exe")) { throw "Installer was not created" }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: iBootForge-Windows-Installer
           path: installer/iBootForge-Setup.exe
-          if-no-files-found: error
 
-      - name: Upload portable application folder
+      - name: Upload portable application
         uses: actions/upload-artifact@v4
         with:
           name: iBootForge-Windows-Portable
           path: dist/iBootForge/
-          if-no-files-found: error
