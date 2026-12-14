@@ -211,13 +211,19 @@ def run_restore_builtin(ipsw, erase, on_line):
             return len(x)
         def flush(self):
             pass
+        def fileno(self):
+            return _dev.fileno()
+        def isatty(self):
+            return False
 
+    _dev = open(os.devnull, "w")
     w = W()
     h = logging.StreamHandler(w)
     root = logging.getLogger()
     root.addHandler(h)
-    old = (sys.stdout, sys.stderr)
+    old = (sys.stdout, sys.stderr, sys.stdin)
     sys.stdout = sys.stderr = w
+    sys.stdin = open(os.devnull, "r")
     try:
         from pymobiledevice3.__main__ import cli
         args = ["restore", "update", "-i", ipsw] + (["--erase"] if erase else [])
@@ -227,7 +233,7 @@ def run_restore_builtin(ipsw, erase, on_line):
         except SystemExit as e:
             return e.code or 0
     finally:
-        sys.stdout, sys.stderr = old
+        sys.stdout, sys.stderr, sys.stdin = old
         root.removeHandler(h)
 
 
