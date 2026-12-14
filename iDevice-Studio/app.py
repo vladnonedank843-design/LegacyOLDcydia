@@ -1,4 +1,8 @@
 import sys, os, time
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w")
 from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QRectF, QSettings
 from PySide6.QtGui import QIcon, QPainter, QColor, QLinearGradient, QPen, QBrush, QPixmap, QImage
@@ -176,6 +180,7 @@ class Main(QMainWindow):
         self.loading = False
         self.driver_ok = True
         self.status = "none"
+        self.last_error = ""
         self.tasks = set()
         self.mirror = None
         self.fws = []
@@ -267,7 +272,7 @@ class Main(QMainWindow):
             if it.widget(): it.widget().deleteLater()
         i = self.info
         if not self.driver_ok:
-            self.banner.setText(T("driver"))
+            self.banner.setText(T("driver") + ("\n" + self.last_error if self.last_error else ""))
         else:
             self.banner.setText("")
         hero = Card(); hl = QHBoxLayout(hero); hl.setContentsMargins(24, 20, 24, 20); hl.setSpacing(28)
@@ -295,7 +300,10 @@ class Main(QMainWindow):
         else:
             t = QLabel(T("no_dev")); t.setObjectName("h1")
             sub = QLabel(T("reading") if self.status == "reading" else T("trust") if self.status == "trust" else T("no_dev_hint"))
+            if self.last_error and self.status == "trust":
+                sub.setText(sub.text() + "\n\n" + self.last_error)
             sub.setObjectName("muted"); sub.setWordWrap(True)
+            sub.setTextInteractionFlags(Qt.TextSelectableByMouse)
             right.addWidget(t); right.addWidget(sub)
             rb = QPushButton(T("refresh")); rb.setObjectName("primary"); rb.clicked.connect(self.force_reload)
             right.addSpacing(10); right.addWidget(rb, 0, Qt.AlignLeft)
@@ -521,6 +529,7 @@ class Main(QMainWindow):
         def ok(ids):
             was_bad = not self.driver_ok
             self.driver_ok = True
+            self.last_error = ""
             if was_bad:
                 self.refresh_device_view()
             if ids != self.udids:
@@ -535,7 +544,8 @@ class Main(QMainWindow):
             if self.info is None:
                 self.read(ids[0])
         def bad(e):
-            if self.driver_ok or self.info:
+            if self.driver_ok or self.info or e != self.last_error:
+                self.last_error = e
                 self.driver_ok = False; self.info = None; self.udids = []
                 self.refresh_device_view()
         self.run(lambda t: backend.list_udids(), ok, bad)
@@ -550,7 +560,7 @@ class Main(QMainWindow):
                 self.ident.setText(info["tech"])
             self.refresh_device_view()
         def bad(e):
-            self.loading = False; self.status = "trust"; self.refresh_device_view()
+            self.loading = False; self.status = "trust"; self.last_error = e; self.refresh_device_view()
         self.run(lambda t: backend.read_info(udid), ok, bad)
 
     def force_reload(self):
