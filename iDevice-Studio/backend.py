@@ -10,9 +10,26 @@ def list_udids():
     return [d.serial for d in list_devices() if getattr(d, "connection_type", "USB") == "USB"]
 
 
+def _drop_stale_record(udid):
+    p = Path(os.environ.get("ProgramData", r"C:\\ProgramData")) / "Apple" / "Lockdown" / (udid + ".plist")
+    try:
+        if p.exists():
+            p.unlink()
+            return True
+    except PermissionError:
+        raise RuntimeError("Outdated pairing record. Run iDevice Studio as administrator, or delete this file: %s" % p)
+    return False
+
+
 def _lockdown(udid):
     from pymobiledevice3.lockdown import create_using_usbmux
-    return create_using_usbmux(serial=udid)
+    try:
+        return create_using_usbmux(serial=udid)
+    except Exception as e:
+        # Error 183: a stale pairing record already exists in the Apple Lockdown folder
+        if "183" in str(e) and _drop_stale_record(udid):
+            return create_using_usbmux(serial=udid)
+        raise
 
 
 def _find_power_source(io):
