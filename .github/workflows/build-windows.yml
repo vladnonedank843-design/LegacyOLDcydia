@@ -1,0 +1,37 @@
+
+name: Build iDevice Studio
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r iDevice-Studio/requirements.txt
+
+      - name: Compile EXE
+        run: |
+          cd iDevice-Studio
+          pyinstaller --noconfirm --onefile --windowed --name "iDevice Studio" --icon assets/iDeviceStudio.ico --add-data "assets;assets" app.py
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: iDevice-Studio-Windows
+          path: iDevice-Studio/dist/iDevice Studio.exe
