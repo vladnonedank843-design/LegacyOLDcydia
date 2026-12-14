@@ -1,8 +1,9 @@
 import sys, os, time
-if sys.stdout is None:
-    sys.stdout = open(os.devnull, "w")
-if sys.stderr is None:
-    sys.stderr = open(os.devnull, "w")
+for _n, _m in (("stdin", "r"), ("stdout", "w"), ("stderr", "w")):
+    if getattr(sys, _n) is None:
+        setattr(sys, _n, open(os.devnull, _m))
+    if getattr(sys, "__%s__" % _n) is None:
+        setattr(sys, "__%s__" % _n, getattr(sys, _n))
 from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QRectF, QSettings
 from PySide6.QtGui import QIcon, QPainter, QColor, QLinearGradient, QPen, QBrush, QPixmap, QImage
