@@ -420,8 +420,6 @@ class Main(QMainWindow):
         f = self.sel_fw()
         if not f: return
         tool = backend.find_restore_tool()
-        if not tool:
-            return self.msg(T("no_tool"))
         if not ask(self, T("flash_warn")): return
         def go(path):
             self.fw_log.appendPlainText("idevicerestore ...")
@@ -602,7 +600,27 @@ class Main(QMainWindow):
         super().closeEvent(e)
 
 
+def ensure_admin():
+    if os.name != "nt" or os.environ.get("IDS_NO_ELEVATE"):
+        return
+    import ctypes
+    try:
+        if ctypes.windll.shell32.IsUserAnAdmin():
+            return
+        if getattr(sys, "frozen", False):
+            exe, args = sys.executable, sys.argv[1:]
+        else:
+            exe, args = sys.executable, [os.path.abspath(sys.argv[0])] + sys.argv[1:]
+        params = " ".join('"%s"' % x for x in args)
+        if ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, None, 1) > 32:
+            sys.exit(0)
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
+    ensure_admin()
+    backend.setup_libusb()
     app = QApplication(sys.argv)
     app.setApplicationName(APP)
     w = Main()
