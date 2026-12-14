@@ -350,6 +350,8 @@ class Main(QMainWindow):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setShowGrid(False)
         lay.addWidget(self.table, 1)
+        self.rec = QLabel(""); self.rec.setObjectName("warn")
+        lay.addWidget(self.rec)
         self.fw_bar = QProgressBar(); self.fw_bar.setRange(0, 100); self.fw_bar.setTextVisible(False)
         lay.addWidget(self.fw_bar)
         self.fw_log = QPlainTextEdit(); self.fw_log.setReadOnly(True); self.fw_log.setMaximumHeight(110)
@@ -361,7 +363,16 @@ class Main(QMainWindow):
         r2.addWidget(self.erase); r2.addStretch(); r2.addWidget(self.dl_btn); r2.addWidget(self.fl_btn)
         lay.addLayout(r2)
         self.fill_table()
+        self.select_best()
         return page
+
+    def select_best(self):
+        if not self.fws:
+            self.rec.setText(""); return
+        n = next((i for i, f in enumerate(self.fws) if f.get("signed")), 0)
+        self.table.selectRow(n)
+        f = self.fws[n]
+        self.rec.setText(T("recommended", v=f.get("version", "?"), s=T("rec_signed") if f.get("signed") else T("rec_unsigned")))
 
     def fill_table(self):
         self.table.setRowCount(len(self.fws))
@@ -377,8 +388,16 @@ class Main(QMainWindow):
             return self.msg(T("need_dev"))
         self.fw_log.setPlainText(T("loading"))
         def ok(r):
-            self.fws = r; self.fill_table(); self.fw_log.setPlainText("")
-        self.run(lambda t: backend.fetch_firmwares(ident), ok, lambda e: self.fw_log.setPlainText(T("error") + ": " + e))
+            try:
+                self.fws = r; self.fill_table(); self.fw_log.setPlainText(""); self.select_best()
+            except RuntimeError:
+                pass
+        def bad(e):
+            try:
+                self.fw_log.setPlainText(T("error") + ": " + e)
+            except RuntimeError:
+                pass
+        self.run(lambda t: backend.fetch_firmwares(ident), ok, bad)
 
     def sel_fw(self):
         r = self.table.currentRow()
@@ -556,9 +575,13 @@ class Main(QMainWindow):
         self.refresh_device_view()
         def ok(info):
             self.loading = False; self.info = info; self.status = "ok"
-            if hasattr(self, "ident") and not self.ident.text():
-                self.ident.setText(info["tech"])
             self.refresh_device_view()
+            try:
+                self.fws = []
+                self.ident.setText(info["tech"])
+                self.load_fw()
+            except RuntimeError:
+                pass
         def bad(e):
             self.loading = False; self.status = "trust"; self.last_error = e; self.refresh_device_view()
         self.run(lambda t: backend.read_info(udid), ok, bad)
