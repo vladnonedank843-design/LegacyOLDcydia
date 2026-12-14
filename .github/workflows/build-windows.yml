@@ -21,7 +21,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Build EXE
-        run: pyinstaller --noconfirm --clean --windowed --name "iDevice Studio" --icon assets/iDeviceStudio.ico --add-data "assets;assets" --collect-all pymobiledevice3 app.py
+        run: pyinstaller --noconfirm --clean --windowed --name "iDevice Studio" --icon assets/iDeviceStudio.ico --add-data "assets;assets" --collect-all pymobiledevice3 --hidden-import win32security --hidden-import win32api --hidden-import win32con --hidden-import win32file --hidden-import pywintypes app.py
       - name: Build installer
         shell: pwsh
         run: |
