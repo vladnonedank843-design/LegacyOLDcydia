@@ -183,7 +183,57 @@ def find_restore_tool():
     return shutil.which("idevicerestore")
 
 
+def setup_libusb():
+    """Make the bundled libusb DLL visible (needed to talk to DFU/Recovery mode)."""
+    try:
+        import libusb_package
+        p = libusb_package.get_library_path()
+        if p:
+            d = str(Path(str(p)).parent)
+            os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+            if hasattr(os, "add_dll_directory"):
+                os.add_dll_directory(d)
+    except Exception:
+        pass
+
+
+def run_restore_builtin(ipsw, erase, on_line):
+    import io, logging
+
+    class W(io.TextIOBase):
+        buf = ""
+        def write(self, x):
+            self.buf += x
+            while "\n" in self.buf:
+                ln, self.buf = self.buf.split("\n", 1)
+                if ln.strip():
+                    on_line(ln.rstrip())
+            return len(x)
+        def flush(self):
+            pass
+
+    w = W()
+    h = logging.StreamHandler(w)
+    root = logging.getLogger()
+    root.addHandler(h)
+    old = (sys.stdout, sys.stderr)
+    sys.stdout = sys.stderr = w
+    try:
+        from pymobiledevice3.__main__ import cli
+        args = ["restore", "update", "-i", ipsw] + (["--erase"] if erase else [])
+        try:
+            cli.main(args=args, standalone_mode=False)
+            return 0
+        except SystemExit as e:
+            return e.code or 0
+    finally:
+        sys.stdout, sys.stderr = old
+        root.removeHandler(h)
+
+
 def run_restore(tool, ipsw, erase, on_line):
+    if not tool:
+        return run_restore_builtin(ipsw, erase, on_line)
     cmd = [tool] + (["-e"] if erase else []) + [ipsw]
     flags = 0x08000000 if os.name == "nt" else 0
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
